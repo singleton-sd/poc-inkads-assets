@@ -3,34 +3,47 @@
 ## Conventional Commits
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) for commit
-messages and PR titles. The next published version is computed from the latest
-git tag plus these commits (`feat` → minor, `fix` → patch,
-`BREAKING CHANGE` → major).
+messages and PR titles; the type picks the release (`fix`/`perf` → patch,
+`feat` → minor, other types → no release). A husky `commit-msg` hook runs
+commitlint locally (installed by `pnpm install`), and the `commitlint` PR
+check lints every commit a pull request adds with the shared Singleton rules.
+A breaking change (`feat!:` or a `BREAKING CHANGE:` footer) fails the release
+unless a milestone or a manual run asks for the major.
 
 Do not bump `package.json` or edit `CHANGELOG.md` in a feature PR for the sake
 of releasing. The release workflow does that on merge to `main`.
 
 ## Releases
 
-On merge to `main` (or `workflow_dispatch`), `.github/workflows/release.yml`
-runs `pnpm release:ci` (release-it):
+This repo follows the Singleton asset-repo standard
+(singleton-sd/.github `docs/assets.md`, singleton-sd/.github#112).
+`.github/workflows/release.yml` runs on every merge to `main`:
 
-1. Compute the next version from the latest `X.Y.Z` tag plus conventional
-   commits. Git tags in this repo are unprefixed (`0.4.0`); GitHub Release
-   titles use `vX.Y.Z`.
-2. Bump `package.json` and write `CHANGELOG.md`.
-3. Commit `chore(release): vX.Y.Z [skip ci]`, tag, and push to `main`.
-4. Publish `@singleton-sd/inkads-assets` to npm via Trusted Publishing (OIDC).
-   Do not add `NPM_TOKEN`.
-5. Create a GitHub Release with the generated notes.
+1. `release-version.yml` (shared, semantic-release) picks the version from
+   the commit types and pushes `chore(release): vX.Y.Z [skip ci]`
+   (`package.json` and `CHANGELOG.md`), the `vX.Y.Z` tag and the GitHub
+   Release with the singleton-release App. The App key comes from Key Vault
+   over main-only OIDC; there is no repo secret. Closing a milestone titled
+   `vX.Y.Z ...` cuts exactly that version; `workflow_dispatch` can force
+   `patch`, `minor` or `major`.
+2. When it released, `assets-publish.yml` (shared) builds that tag once
+   (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`), then:
+   - publishes `@singleton-sd/inkads-assets` to npm with Trusted Publishing
+     (no `NPM_TOKEN`);
+   - replaces the `gh-pages` root with the new catalog and adds the
+     immutable `/releases/<version>/` snapshot (an existing snapshot with
+     other contents fails the run; it is never overwritten);
+   - attaches `poc-inkads-assets-<version>.tar.gz` and its `.sha256` to the
+     GitHub Release.
 
-The git push uses the **singleton-release** GitHub App
-(`vars.RELEASE_APP_ID` + `secrets.RELEASE_APP_PRIVATE_KEY`), which is on the
-default-branch ruleset bypass list. Do not use `GITHUB_TOKEN` or a PAT for
-that push — `GITHUB_TOKEN` cannot bypass the CodeRabbit required ruleset
-(GH013).
+A merge that releases nothing (`docs:`, `chore:`, `ci:` only) publishes
+nothing, so the Pages root is always the latest release. A failed publish job
+is safe to re-run: npm, the snapshot and the release assets are each a no-op
+when they already hold the same contents. Pull requests run the same build as
+a dry run (`assets-dry-run`).
 
-The job is skipped when the head commit message starts with `chore(release):`,
-so the release commit does not loop.
+Tags up to `0.4.1` are unprefixed (release-it); from the next release they are
+`vX.Y.Z`, continuing from the highest old tag.
 
-Local dry-run: `pnpm release`.
+Keep the file name `.github/workflows/release.yml`: it is the npm Trusted
+Publisher.

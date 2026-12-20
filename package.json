@@ -39,16 +39,15 @@
     "generate:house-ad-qr": "node scripts/generate-house-ad-qr.mjs",
     "render:house-ad": "node scripts/render-house-ad.mjs",
     "prepublishOnly": "pnpm sync:legacy-svg && pnpm validate && pnpm build",
-    "release": "release-it -VV --dry-run --ci",
-    "release:ci": "release-it --ci"
+    "prepare": "husky"
   },
   "devDependencies": {
-    "@release-it/conventional-changelog": "^10.0.6",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@singleton-sd/inkads-epaper-renderer": "1.4.1",
-    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "husky": "9.1.7",
     "jsqr": "1.4.0",
     "qrcode": "1.5.4",
-    "release-it": "^19.2.4",
     "sharp": "^0.33.5",
     "to-ico": "^1.1.5"
   },
