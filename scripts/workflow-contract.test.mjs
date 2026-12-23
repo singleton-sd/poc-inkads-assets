@@ -35,13 +35,17 @@ test("no workflow uses an environment, a release secret or an npm token", () => 
 });
 
 test("only the shared workflows publish: no local Pages or snapshot workflow", () => {
-  assert.deepEqual(readdirSync(WF).sort(), ["release.yml", "validate.yml"]);
+  assert.deepEqual(readdirSync(WF).sort(), ["assets-dry-run.yml", "release.yml", "validate.yml"]);
 });
 
 test("pull requests run commitlint and the publish dry run", () => {
   const wf = read("validate.yml");
   assert.match(wf, new RegExp(`uses: ${SHARED}commitlint\\.yml@v1$`, "m"));
-  assert.match(wf, /uses: singleton-sd\/\.github\/\.github\/workflows\/assets-publish\.yml@v1\n\s+with:\n\s+dry_run: true/);
+  assert.doesNotMatch(wf, /assets-publish/, "the dry run has its own workflow");
+  const dry = read("assets-dry-run.yml");
+  assert.match(dry, /^on:\n  pull_request:\n\n/m);
+  assert.match(dry, /^permissions: \{\}$/m);
+  assert.match(dry, /uses: singleton-sd\/\.github\/\.github\/workflows\/assets-publish\.yml@v1\n\s+with:\n\s+dry_run: true/);
 });
 
 test("no local release tool is configured", () => {

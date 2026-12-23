@@ -23,6 +23,10 @@ release has created `gh-pages` (singleton-sd/.github#112 tracks it):
 | Custom domain | `assets.inkads.poc.singletonsd.com` |
 | Enforce HTTPS | enabled (after certificate approved) |
 
+The old Actions deploy used the `github-pages` environment. If its deployment
+branches are limited (for example to `main`), allow `gh-pages` there too, or
+GitHub's own branch deploy is refused and the site stays on the old deploy.
+
 Do **not** use “GitHub Actions” as the Pages source: `/releases/<version>/`
 snapshots sit beside the latest root on the `gh-pages` branch.
 

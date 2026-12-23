@@ -51,13 +51,3 @@ jobs:
     permissions:
       contents: read
     uses: singleton-sd/.github/.github/workflows/commitlint.yml@v1
-
-  # The release build, packed and verified, nothing published.
-  assets-dry-run:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      id-token: write # checked when the run starts, even on a dry run
-    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
-    with:
-      dry_run: true

@@ -49,7 +49,10 @@ finish; once it has published, the root and npm `latest` are current and the
 failed one needs nothing more. Only when the artifact has expired and nothing
 newer exists, dispatch Release (`workflow_dispatch`, `release_type: patch`).
 Never move or delete a released tag. Pull requests run the same build as a dry
-run (`assets-dry-run`).
+run (the **Assets dry run** workflow). It is in its own workflow because it
+must grant `id-token: write`, which fork and Dependabot pull requests cannot
+hold: there it fails at startup while `Validate assets` still runs. It is not a
+required check (singleton-sd/.github#195).
 
 Tags up to `0.4.1` are unprefixed (release-it); from the next release they are
 `vX.Y.Z`, continuing from the highest old tag.
