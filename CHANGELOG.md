@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.4.2](https://github.com/singleton-sd/poc-inkads-assets/compare/v0.4.1...v0.4.2) (2026-12-23)
+
 ## [0.4.1](https://github.com/singleton-sd/poc-inkads-assets/compare/0.4.0...0.4.1) (2026-11-23)
 
 ### Bug Fixes
