@@ -1,0 +1,15 @@
+{
+  "profileId": "waveshare-7.5-bw",
+  "rendererVersion": "1.4.1",
+  "width": 800,
+  "height": 480,
+  "mode": "threshold",
+  "bitsPerPixel": 1,
+  "pixelPacking": "1bpp-row-major",
+  "orientation": "native",
+  "polarity": "normal",
+  "byteLength": 48000,
+  "checksum": "c9800763",
+  "source": "src/marketing/house-ad/house-ad-800x480.svg",
+  "generatedAt": "2026-12-23T20:57:08.125Z"
+}
