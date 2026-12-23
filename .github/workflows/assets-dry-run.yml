@@ -1,0 +1,20 @@
+# The release build on pull requests, packed and verified, nothing published
+# (singleton-sd/.github docs/assets.md). Its own file: the called workflow's
+# npm and pages jobs ask for id-token: write, which GitHub checks when the run
+# starts even on a dry run, so a pull request that may not hold id-token
+# (a fork, Dependabot) fails only this workflow, never validate or commitlint.
+name: Assets dry run
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  assets-dry-run:
+    permissions:
+      contents: read
+      id-token: write # checked when the run starts, even on a dry run
+    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
+    with:
+      dry_run: true

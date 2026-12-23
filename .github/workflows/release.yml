@@ -1,109 +1,52 @@
-# Release: bump version + CHANGELOG.md, commit and push to main, tag,
-# publish to npm (OIDC Trusted Publishing), and open a GitHub Release.
+# Release: the Singleton asset-repo standard (singleton-sd/.github#112,
+# docs/assets.md there). A merge to main releases from the commit types
+# (fix/perf: patch, feat: minor; others: none). Closing a milestone titled
+# `vX.Y.Z ...` cuts exactly that version; a manual run can force a type.
 #
-# The push to main uses the singleton-release GitHub App, which Pato adds
-# to the default-branch ruleset bypass list. Never use secrets.GITHUB_TOKEN
-# or a PAT for that push (GITHUB_TOKEN cannot bypass the CodeRabbit ruleset).
+# release-version.yml writes `chore(release): vX.Y.Z [skip ci]` (package.json,
+# CHANGELOG.md), the tag and the GitHub Release with the singleton-release App
+# (key from Key Vault over main-only OIDC, .github#110). When it released,
+# assets-publish.yml builds that tag once and publishes it: npm (Trusted
+# Publishing), the gh-pages latest catalog plus immutable releases/<version>/,
+# and the catalog archive on the GitHub Release.
+#
+# Keep this file name: npm Trusted Publishing is registered for release.yml.
 name: Release
 
 on:
   push:
     branches: [main]
+  milestone:
+    types: [closed]
   workflow_dispatch:
+    inputs:
+      release_type:
+        description: "auto: commit types decide; or force patch, minor or major"
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
 
-concurrency:
-  group: release-main
-  cancel-in-progress: false
-
-permissions:
-  contents: read # default token is not used for the push
-  id-token: write # npm Trusted Publishing (OIDC)
+permissions: {}
 
 jobs:
   release:
-    if: "${{ github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release):') }}"
-    runs-on: ubuntu-latest
-    name: release-it
-    steps:
-      - name: Require singleton-release GitHub App credentials
-        env:
-          RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
-          RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${RELEASE_APP_ID}" ]]; then
-            echo "::error::vars.RELEASE_APP_ID is not set. Add the singleton-release GitHub App id as a repository variable." >&2
-            exit 1
-          fi
-          if [[ -z "${RELEASE_APP_PRIVATE_KEY}" ]]; then
-            echo "::error::secrets.RELEASE_APP_PRIVATE_KEY is not set. Add the singleton-release GitHub App private key as a repository secret. Do not use GITHUB_TOKEN or a PAT." >&2
-            exit 1
-          fi
+    # Releases run one at a time and a running release is never cancelled.
+    concurrency:
+      group: release-version
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # push job: Key Vault read of the App key (.github#110)
+    uses: singleton-sd/.github/.github/workflows/release-version.yml@v1
+    with:
+      release_type: ${{ inputs.release_type || '' }}
 
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        id: app-token
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          owner: singleton-sd
-          repositories: poc-inkads-assets
-          # contents covers commits, tags, and GitHub Releases. Any
-          # permission-* input drops the rest of the installation grants.
-          permission-contents: write
-
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
-          # Keep the write token out of git config until the Release step.
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4
-        with:
-          version: 11.22.0
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: pnpm
-          # Do NOT set registry-url — breaks OIDC Trusted Publishing.
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Upgrade npm for OIDC publish
-        run: |
-          set -euo pipefail
-          # Trusted Publishing needs npm ≥ 11.5.1; pin exact to avoid range drift.
-          npm install -g npm@11.5.1
-          npm --version
-          for npmrc in "$PWD/.npmrc" "$(npm config get userconfig)" "$(npm config get globalconfig)"; do
-            if [[ -f "$npmrc" ]] && grep -qE 'always-auth|^//registry\.npmjs\.org|_authToken' "$npmrc"; then
-              # Do not print file contents — they may contain credentials.
-              echo "Refusing to publish with an auth .npmrc: $npmrc" >&2
-              exit 1
-            fi
-          done
-
-      - name: Configure git identity as the App bot
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-        run: |
-          set -euo pipefail
-          user_id="$(gh api "/users/${APP_SLUG}[bot]" --jq .id)"
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
-
-      - name: Release
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          set -euo pipefail
-          git remote set-url origin \
-            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch origin main --tags
-          git checkout -B main origin/main
-          # Do not retry blindly: commit/tag may already exist if a later step failed.
-          pnpm release:ci
+  publish:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing; pages job: Key Vault read
+    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
+    with:
+      tag: ${{ needs.release.outputs.tag }}

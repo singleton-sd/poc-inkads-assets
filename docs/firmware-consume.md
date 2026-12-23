@@ -49,17 +49,17 @@ framebuffer** — do not expect the device to decode PNG/SVG on chip.
 
 ## Immutable pins
 
-Floating Pages URLs change when `main` deploys. For reproducible firmware /
+Floating Pages URLs change on every release. For reproducible firmware /
 renderer builds:
 
 1. **Preferred today:** pin npm `@singleton-sd/inkads-assets@<semver>` and read
    files from the package `dist/` (or `svg/`) tree at build time.
 2. **Git pin:** jsDelivr or raw GitHub at a **tag or commit**, not `@main`
    (see root README legacy section).
-3. **Pages path convention (not published yet):**  
-   `https://assets.inkads.poc.singletonsd.com/releases/<tag>/…`  
-   Reserve this shape for historical `dist/` snapshots if CI later mirrors
-   release artifacts under `/releases/<tag>/`. Until then, use (1) or (2).
+3. **Pages snapshot:**
+   `https://assets.inkads.poc.singletonsd.com/releases/<version>/…`
+   Every release after `0.4.1` publishes an immutable copy of `dist/`
+   there (earlier versions have none; use (1) or (2) for those).
 
 Example npm pin:
 

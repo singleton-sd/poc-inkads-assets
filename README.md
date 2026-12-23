@@ -66,13 +66,11 @@ pnpm build   # writes dist/ (gitignored)
 
 Requires Node 22 (`.nvmrc`) and pnpm 11 (`packageManager` field).
 
-Releases (on merge to `main`) bump `package.json` and `CHANGELOG.md`, commit
-`chore(release): vX.Y.Z [skip ci]`, tag, publish to npm via OIDC, and open a
-GitHub Release. The push to `main` uses the **singleton-release** GitHub App
-(ruleset bypass). See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-CI: `pnpm release:ci` via `.github/workflows/release.yml`. Local dry-run:
-`pnpm release`.
+Release (CI only): merging to `main` runs `.github/workflows/release.yml`,
+which calls the shared Singleton `release-version.yml` and
+`assets-publish.yml`: npm, the Pages catalog and an immutable
+`/releases/<version>/` snapshot. There is no local release command. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Layout
 

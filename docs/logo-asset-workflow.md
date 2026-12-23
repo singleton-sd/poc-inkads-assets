@@ -37,8 +37,10 @@ https://cdn.jsdelivr.net/gh/singleton-sd/poc-inkads-assets@<sha>/svg/icon/icon-d
 
 ## npm package
 
-Pages CDN is primary for HTML consumers. `@singleton-sd/inkads-assets` already
-publishes via GitHub Actions Trusted Publishing (OIDC) —
-`.github/workflows/release.yml` / `pnpm release:ci`. The version bump and
-`CHANGELOG.md` are committed to `main` with the **singleton-release** GitHub
-App. Do not add `NPM_TOKEN`. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Pages CDN is primary for HTML consumers. `@singleton-sd/inkads-assets`
+publishes via npm Trusted Publishing (OIDC). npm, the Pages catalog and the
+`/releases/<version>/` snapshots come from the shared Singleton asset
+workflows that `.github/workflows/release.yml` calls
+(singleton-sd/.github#112); the git pushes use the singleton-release App with
+its key from Key Vault. Do not add `NPM_TOKEN` or a release secret. See
+[CONTRIBUTING.md](../CONTRIBUTING.md).
