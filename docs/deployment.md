@@ -11,7 +11,10 @@ release and each release adds an immutable snapshot at `/releases/<version>/`
 
 ## One-time GitHub Pages configuration
 
-Configured on the repository:
+Target settings. Until the source is switched from **GitHub Actions** to the
+`gh-pages` branch, the site keeps serving the last Actions deploy and
+`/releases/<version>/` returns 404. The switch can only happen after the first
+release has created `gh-pages` (singleton-sd/.github#112 tracks it):
 
 | Setting | Value |
 | --- | --- |
